@@ -202,6 +202,12 @@
       },
       {
         "category": "GitHub Local Actions",
+        "command": "githubLocalActions.openJob",
+        "title": "Open Job",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "category": "GitHub Local Actions",
         "command": "githubLocalActions.runJob",
         "title": "Run Job",
         "icon": "$(debug-start)"
@@ -439,6 +445,10 @@
         },
         {
           "command": "githubLocalActions.openWorkflow",
+          "when": "never"
+        },
+        {
+          "command": "githubLocalActions.openJob",
           "when": "never"
         },
         {
@@ -698,6 +708,16 @@
           "command": "githubLocalActions.runJobEvent",
           "when": "view == workflows && viewItem =~ /^githubLocalActions.job.*/",
           "group": "jobs@1"
+        },
+        {
+          "command": "githubLocalActions.openJob",
+          "when": "view == workflows && viewItem =~ /^githubLocalActions.job.*/",
+          "group": "inline@2"
+        },
+        {
+          "command": "githubLocalActions.openJob",
+          "when": "view == workflows && viewItem =~ /^githubLocalActions.job.*/",
+          "group": "jobs@2"
         },
         {
           "command": "githubLocalActions.clearAll",
