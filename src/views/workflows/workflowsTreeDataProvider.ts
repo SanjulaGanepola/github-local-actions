@@ -1,5 +1,6 @@
 import * as path from "path";
-import { CancellationToken, commands, EventEmitter, ExtensionContext, TreeDataProvider, TreeItem, window, workspace } from "vscode";
+import { CancellationToken, commands, EventEmitter, ExtensionContext, Range, TreeDataProvider, TreeItem, window, workspace } from "vscode";
+import { isMap, isScalar, parseDocument } from "yaml";
 import { Event } from "../../act";
 import { act } from "../../extension";
 import { Utils } from "../../utils";
@@ -38,19 +39,8 @@ export default class WorkflowsTreeDataProvider implements TreeDataProvider<Githu
             commands.registerCommand('githubLocalActions.refreshWorkflows', async () => {
                 this.refresh();
             }),
-            commands.registerCommand('githubLocalActions.openWorkflow', async (workflowTreeItem: WorkflowTreeItem) => {
-                try {
-                    const document = await workspace.openTextDocument(workflowTreeItem.workflow.uri);
-                    await window.showTextDocument(document);
-                } catch (error: any) {
-                    try {
-                        await workspace.fs.stat(workflowTreeItem.workflow.uri);
-                        window.showErrorMessage(`Failed to open workflow. Error: ${error}`);
-                    } catch (error: any) {
-                        window.showErrorMessage(`Workflow ${path.parse(workflowTreeItem.workflow.uri.fsPath).base} not found.`);
-                    }
-                }
-            }),
+            commands.registerCommand('githubLocalActions.openWorkflow', (item: WorkflowTreeItem) => this.openWorkflow(item)),
+            commands.registerCommand('githubLocalActions.openJob', (item: JobTreeItem) => this.openWorkflow(item, item.job.id)),
             commands.registerCommand('githubLocalActions.runWorkflow', async (workflowTreeItem: WorkflowTreeItem) => {
                 if (workflowTreeItem) {
                     await act.runWorkflow(workflowTreeItem.workspaceFolder, workflowTreeItem.workflow);
@@ -131,6 +121,33 @@ export default class WorkflowsTreeDataProvider implements TreeDataProvider<Githu
                 }
             })
         );
+    }
+
+    private async openWorkflow(item: WorkflowTreeItem | JobTreeItem, jobId?: string) {
+        const { uri } = item.workflow;
+        try {
+            const document = await workspace.openTextDocument(uri);
+            let selection: Range | undefined;
+            if (jobId !== undefined) {
+                // Use the editor buffer so unsaved changes are reflected in the job position.
+                const jobs = parseDocument(document.getText()).get('jobs');
+                if (isMap(jobs)) {
+                    const key = jobs.items.find(({ key }) => isScalar(key) && String(key.value) === jobId)?.key;
+                    if (isScalar(key) && key.range) {
+                        const position = document.positionAt(key.range[0]);
+                        selection = new Range(position, position);
+                    }
+                }
+            }
+            await window.showTextDocument(document, { selection });
+        } catch (error) {
+            try {
+                await workspace.fs.stat(uri);
+                window.showErrorMessage(`Failed to open workflow. Error: ${error}`);
+            } catch {
+                window.showErrorMessage(`Workflow ${path.parse(uri.fsPath).base} not found.`);
+            }
+        }
     }
 
     refresh(element?: GithubLocalActionsTreeItem) {

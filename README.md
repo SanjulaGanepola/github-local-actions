@@ -39,6 +39,8 @@ The `Workflows` view is where you can manage and run workflows locally. You have
 5. **Run Workflow Event**: Run a specific event on a workflow.
 6. **Run Job Event**: Run a specific event on a job.
 
+Use **Open Job** on a job in the Workflows view to open the workflow file with the cursor on the job ID. If the job has been renamed or removed since the view was refreshed, the file still opens.
+
 ![Workflows View](https://raw.githubusercontent.com/SanjulaGanepola/github-local-actions/main/images/workflows-view.png)
 
 ## History
